@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build release bundle
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/}
+          BUNDLE="eazytask-selfhost-${VERSION}.tar.gz"
+          tar czf "$BUNDLE" \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='backups' \
+            --exclude='.env' \
+            .
+          echo "BUNDLE=$BUNDLE" >> $GITHUB_ENV
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+
+      - name: Create Github Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.BUNDLE }}
+          generate_release_notes: true
+          body: |
+            # Eazytask Self-Host ${{ env.VERSION }}
+
+            ## Cài đặt
+
+            ```bash
+            wget https://github.com/jacobdoansaigon/eazytask-selfhost/releases/download/${{ env.VERSION }}/${{ env.BUNDLE }}
+            tar xzf ${{ env.BUNDLE }}
+            cd eazytask-selfhost-${{ env.VERSION }}
+            ./install.sh
+            ```
+
+            ## Nâng cấp từ phiên bản trước
+
+            ```bash
+            cd /path/to/existing/eazytask-selfhost
+            ./update.sh
+            ```

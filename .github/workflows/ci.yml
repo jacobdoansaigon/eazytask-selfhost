@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shellcheck
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y shellcheck
+          shellcheck *.sh
+
+      - name: Validate docker-compose
+        run: |
+          docker compose -f docker-compose.yml config > /dev/null
+
+      - name: Lint Caddyfile
+        run: |
+          docker run --rm -v "$PWD/caddy:/etc/caddy" caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile || true

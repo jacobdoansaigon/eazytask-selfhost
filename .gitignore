@@ -1,0 +1,7 @@
+.env
+.env.local
+backups/
+*.log
+.DS_Store
+.idea/
+.vscode/

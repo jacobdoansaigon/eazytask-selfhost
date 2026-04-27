@@ -1,0 +1,46 @@
+# Eazytask Self-Host Caddy config
+# DOMAIN env var injected from .env via docker-compose
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Security headers
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(self), geolocation=()"
+		# Remove server fingerprint
+		-Server
+	}
+
+	# API → backend
+	handle /api/* {
+		reverse_proxy client-backend:3001 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	# Healthz passthrough
+	handle /healthz {
+		reverse_proxy client-frontend:3000
+	}
+
+	# Everything else → frontend
+	handle {
+		reverse_proxy client-frontend:3000 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	log {
+		output file /data/access.log {
+			roll_size 100MiB
+			roll_keep 5
+		}
+		format json
+	}
+}
